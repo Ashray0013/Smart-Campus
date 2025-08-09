@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "scheme": "acme",
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "assets/app_logo.png",
+          "color": "#6366f1"
+        }
+      ]
+    ],
+    "name": "Intitution_Linkedin_Ashray",
+    "slug": "Intitution_Linkedin",
+    "android": {
+      "package": "com.aashray_khairnar.Intitution_Linkedin"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2dc223a6-630a-4899-91bf-230d071415a6"
+      }
+    },
+    "owner": "aashray_khairnar"
+  }
+}
