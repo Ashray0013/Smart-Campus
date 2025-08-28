@@ -33,6 +33,24 @@ import profileImage from '../../assets/profile.jpg';
 
 const { width, height } = Dimensions.get('window');
 
+// --- Dark Theme Color Palette ---
+const colors = {
+    background: '#121212',
+    surface: '#1E1E1E',
+    card: '#2c2c2c',
+    primary: '#BB86FC',
+    primaryVariant: '#3700B3',
+    secondary: '#03DAC6',
+    textPrimary: '#E0E0E0',
+    textSecondary: '#A0A0A0',
+    divider: '#3a3a3a',
+    accentGreen: '#4CAF50',
+    accentRed: '#EF5350',
+    gradientStart: '#BB86FC',
+    gradientEnd: '#6200EE',
+};
+
+
 export default function Profile() {
     const [profile, setProfile] = useState(null);
     const [isEditing, setIsEditing] = useState(false);
@@ -44,9 +62,8 @@ export default function Profile() {
     const [newProject, setNewProject] = useState("");
     const [newProjectDescription, setNewProjectDescription] = useState("");
     const [connections, setConnections] = useState([]);
-    const [showConnectionModal, setShowConnectionModal] = useState(false);
-    const [selectedConnection, setSelectedConnection] = useState(null);
     const [activeTab, setActiveTab] = useState('about');
+    const [showProfileImageModal, setShowProfileImageModal] = useState(false);
     
     const insets = useSafeAreaInsets();
 
@@ -119,12 +136,6 @@ export default function Profile() {
         setActiveTab(tab);
     };
     
-    const viewConnectionProfile = (connection) => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setSelectedConnection(connection);
-        setShowConnectionModal(true);
-    };
-
     const handleSave = async () => {
         try {
             setLoading(true);
@@ -218,11 +229,9 @@ export default function Profile() {
     if (loading) {
         return (
             <SafeAreaView style={styles.loadingContainer} edges={['top', 'left', 'right']}>
-                <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
+                <StatusBar barStyle="light-content" backgroundColor={colors.background} />
                 <View style={styles.centered}>
-                    <View style={styles.loadingSpinner}>
-                        <ActivityIndicator size="large" color="#00d4ff" />
-                    </View>
+                    <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Loading profile...</Text>
                 </View>
             </SafeAreaView>
@@ -232,7 +241,7 @@ export default function Profile() {
     if (!profile) {
         return (
             <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-                <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
+                <StatusBar barStyle="light-content" backgroundColor={colors.background} />
                 <View style={styles.centered}>
                     <Text style={styles.errorText}>No profile data found</Text>
                 </View>
@@ -242,42 +251,38 @@ export default function Profile() {
 
     const currentProfile = isEditing ? editedProfile : profile;
     const fullName = `${currentProfile.firstName || ""} ${currentProfile.lastName || ""}`.trim();
-    const initials = fullName.split(' ').map(n => n[0]).join('');
 
     const getDesignationColor = (designation) => {
         switch (designation) {
-            case 'coordinator': return '#ff6b6b';
-            case 'sub-coordinator': return '#ffa726';
-            case 'member': return '#2563eb';
-            default: return '#8e8e93';
+            case 'coordinator': return colors.accentRed;
+            case 'sub-coordinator': return colors.secondary;
+            case 'member': return colors.primary;
+            default: return colors.textSecondary;
         }
     };
 
     const renderConnectionItem = ({ item }) => (
         <TouchableOpacity 
-            style={styles.connectionItem}
-            onPress={() => viewConnectionProfile(item)}
+            style={styles.connectionListItem}
+            onPress={() => router.push(`/visitProfile?userId=${item.id}`)}
             activeOpacity={0.8}
         >
-            <View style={styles.connectionCard}>
-                <View style={styles.connectionAvatar}>
-                    <Text style={styles.connectionAvatarText}>
-                        {`${item.firstName?.[0] || ''}${item.lastName?.[0] || ''}`}
-                    </Text>
-                </View>
-                <Text style={styles.connectionName} numberOfLines={1}>
-                    {`${item.firstName || ''} ${item.lastName || ''}`.trim()}
-                </Text>
-                <Text style={styles.connectionDept} numberOfLines={1}>
-                    {item.department || 'Member'}
+            <View style={styles.connectionListAvatar}>
+                <Text style={styles.connectionListAvatarText}>
+                    {`${item.firstName?.[0] || ''}${item.lastName?.[0] || ''}`}
                 </Text>
             </View>
+            <View style={styles.connectionListInfo}>
+                <Text style={styles.connectionListName}>{`${item.firstName || ''} ${item.lastName || ''}`.trim()}</Text>
+                <Text style={styles.connectionListDept}>{item.department || 'Member'}</Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
     );
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+            <StatusBar barStyle="light-content" backgroundColor={colors.background} />
             
             <ScrollView
                 style={styles.scrollView}
@@ -286,38 +291,28 @@ export default function Profile() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        colors={["#2563eb"]}
-                        tintColor="#2563eb"
+                        colors={[colors.primary]}
+                        tintColor={colors.primary}
+                        progressBackgroundColor={colors.surface}
                     />
                 }
                 showsVerticalScrollIndicator={false}
             >
-                <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-                    {/* Header - Now inside ScrollView */}
-                    <View style={[styles.header, { paddingTop: insets.top }]}>
-                        <View style={styles.headerContent}>
-                            {/* Profile Image and Info */}
-                            <View style={styles.profileSummary}>
-                                <View style={styles.profileImageContainer}>
-                                    <Image 
-                                        source={profileImage}
-                                        style={styles.profileImage}
-                                        resizeMode="cover"
-                                    />
-                                </View>
-                                <View style={styles.profileInfo}>
-                                    <Text style={styles.profileName}>{fullName}</Text>
-                                    <Text style={styles.profileTitle}>{currentProfile.department || 'Member'}</Text>
-                                    <Text style={styles.profileEmail}>{currentProfile.email || 'Email not provided'}</Text>
-                                </View>
-                            </View>
-                            
-                            {/* Edit Button */}
+                {/* Header with back button and title */}
+                <LinearGradient
+                    colors={[colors.gradientStart, colors.gradientEnd]}
+                    style={styles.header}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                >
+                    <SafeAreaView edges={['top']} style={styles.safeAreaHeader}>
+                        <View style={styles.headerTopBar}>
+                            <Text style={styles.headerTitle}>My Profile</Text>
                             <View style={styles.headerActions}>
                                 {isEditing ? (
                                     <View style={styles.editActions}>
                                         <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel} activeOpacity={0.7}>
-                                            <Feather name="x" size={20} color="#ff6b6b" />
+                                            <Feather name="x" size={20} color={colors.primary} />
                                         </TouchableOpacity>
                                         <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.7}>
                                             <Feather name="check" size={20} color="white" />
@@ -325,219 +320,240 @@ export default function Profile() {
                                     </View>
                                 ) : (
                                     <TouchableOpacity style={styles.editBtn} onPress={() => setIsEditing(true)} activeOpacity={0.7}>
-                                        <Feather name="edit-2" size={20} color="#2563eb" />
+                                        <Feather name="edit-2" size={20} color={colors.textPrimary} />
                                     </TouchableOpacity>
                                 )}
                             </View>
                         </View>
+                        <View style={styles.profileHeaderContent}>
+                            <TouchableOpacity 
+                                onPress={() => setShowProfileImageModal(true)}
+                                activeOpacity={0.8}
+                            >
+                                <View style={styles.profileImageContainer}>
+                                    <Image 
+                                        source={profileImage}
+                                        style={styles.profileImage}
+                                        resizeMode='center'
+                                    />
+                                </View>
+                            </TouchableOpacity>
+                            <Text style={styles.profileName}>{fullName}</Text>
+                            <Text style={styles.profileId}>{currentProfile.department || 'Member'}</Text>
+                        </View>
+                    </SafeAreaView>
+                </LinearGradient>
+
+                {/* Main Content */}
+                <View style={styles.content}>
+                    {/* Stats Container - Using card style */}
+                    <View style={styles.statsContainer}>
+                        <View style={styles.statItem}>
+                            <Text style={styles.statValue}>{connections.length}</Text>
+                            <Text style={styles.statLabel}>Connections</Text>
+                        </View>
+                        <View style={styles.statDivider} />
+                        <View style={styles.statItem}>
+                            <Text style={styles.statValue}>{currentProfile.joinedClubs?.length || 0}</Text>
+                            <Text style={styles.statLabel}>Clubs</Text>
+                        </View>
+                        <View style={styles.statDivider} />
+                        <View style={styles.statItem}>
+                            <Text style={styles.statValue}>{currentProfile.projects?.length || 0}</Text>
+                            <Text style={styles.statLabel}>Projects</Text>
+                        </View>
                     </View>
 
-                    {/* Content */}
-                    <View style={styles.content}>
-                        {/* Stats Container */}
-                        <View style={styles.statsContainer}>
-                            <View style={styles.statItem}>
-                                <Text style={styles.statValue}>{connections.length}</Text>
-                                <Text style={styles.statLabel}>Connections</Text>
-                            </View>
-                            <View style={styles.statDivider} />
-                            <View style={styles.statItem}>
-                                <Text style={styles.statValue}>{currentProfile.joinedClubs?.length || 0}</Text>
-                                <Text style={styles.statLabel}>Clubs</Text>
-                            </View>
-                            <View style={styles.statDivider} />
-                            <View style={styles.statItem}>
-                                <Text style={styles.statValue}>{currentProfile.projects?.length || 0}</Text>
-                                <Text style={styles.statLabel}>Projects</Text>
-                            </View>
-                        </View>
+                    {/* Tab Navigation */}
+                    <View style={styles.tabContainer}>
+                        {['about', 'connections', 'activity'].map((tab) => (
+                            <TouchableOpacity
+                                key={tab}
+                                style={[styles.tab, activeTab === tab && styles.activeTab]}
+                                onPress={() => handleTabPress(tab)}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>
+                                    {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
 
-                        {/* Tab Navigation */}
-                        <View style={styles.tabContainer}>
-                            {['about', 'connections', 'activity'].map((tab) => (
-                                <TouchableOpacity
-                                    key={tab}
-                                    style={styles.tab}
-                                    onPress={() => handleTabPress(tab)}
-                                    activeOpacity={0.8}
-                                >
-                                    <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>
-                                        {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                                    </Text>
-                                    {activeTab === tab && <View style={styles.activeTabIndicator} />}
-                                </TouchableOpacity>
-                            ))}
-                        </View>
+                    {/* Tab Content */}
+                    <View style={styles.tabContent}>
+                        {activeTab === 'about' && (
+                            <>
+                                {/* About Section */}
+                                <View style={styles.card}>
+                                    <View style={styles.sectionHeader}>
+                                        <Text style={styles.sectionTitle}>About</Text>
+                                    </View>
+                                    {isEditing ? (
+                                        <TextInput
+                                            style={[styles.input, styles.textArea]}
+                                            value={editedProfile.bio || ""}
+                                            onChangeText={(text) => setEditedProfile({ ...editedProfile, bio: text })}
+                                            multiline
+                                            placeholder="Tell us about yourself..."
+                                            placeholderTextColor={colors.textSecondary}
+                                        />
+                                    ) : (
+                                        <Text style={styles.sectionContent}>
+                                            {currentProfile.bio || "No bio added yet."}
+                                        </Text>
+                                    )}
+                                </View>
 
-                        {/* Tab Content */}
-                        <View style={styles.tabContent}>
-                            {activeTab === 'about' && (
-                                <>
-                                    {/* About Section */}
-                                    <View style={styles.card}>
-                                        <View style={styles.sectionHeader}>
-                                            <Text style={styles.sectionTitle}>About</Text>
-                                        </View>
-                                        {isEditing ? (
+                                {/* Skills Section */}
+                                <View style={styles.card}>
+                                    <View style={styles.sectionHeader}>
+                                        <Text style={styles.sectionTitle}>Skills</Text>
+                                    </View>
+                                    <View style={styles.skillsRow}>
+                                        {(currentProfile.skills || []).map((skill) => (
+                                            <View key={skill} style={styles.skillPill}>
+                                                <Text style={styles.skillText}>{skill}</Text>
+                                                {isEditing && (
+                                                    <TouchableOpacity
+                                                        onPress={() => removeSkill(skill)}
+                                                        activeOpacity={0.7}
+                                                    >
+                                                        <Feather name="x" size={14} color={colors.accentRed} style={styles.removeIcon} />
+                                                    </TouchableOpacity>
+                                                )}
+                                            </View>
+                                        ))}
+                                    </View>
+                                    {isEditing && (
+                                        <View style={styles.addSkillRow}>
                                             <TextInput
-                                                style={[styles.input, styles.textArea]}
-                                                value={editedProfile.bio || ""}
-                                                onChangeText={(text) => setEditedProfile({ ...editedProfile, bio: text })}
-                                                multiline
-                                                placeholder="Tell us about yourself..."
-                                                placeholderTextColor="#8e8e93"
+                                                style={styles.skillInput}
+                                                placeholder="Add a skill"
+                                                placeholderTextColor={colors.textSecondary}
+                                                value={newSkill}
+                                                onChangeText={setNewSkill}
+                                                onSubmitEditing={addSkill}
+                                                returnKeyType="done"
                                             />
-                                        ) : (
-                                            <Text style={styles.sectionContent}>
-                                                {currentProfile.bio || "No bio added yet."}
-                                            </Text>
-                                        )}
-                                    </View>
+                                            <TouchableOpacity
+                                                style={[styles.addButton, !newSkill.trim() && styles.disabledButton]}
+                                                onPress={addSkill}
+                                                activeOpacity={0.7}
+                                                disabled={!newSkill.trim()}
+                                            >
+                                                <Feather name="plus" size={18} color="white" />
+                                            </TouchableOpacity>
+                                        </View>
+                                    )}
+                                </View>
 
-                                    {/* Skills Section */}
-                                    <View style={styles.card}>
-                                        <View style={styles.sectionHeader}>
-                                            <Text style={styles.sectionTitle}>Skills</Text>
-                                        </View>
-                                        <View style={styles.skillsRow}>
-                                            {(currentProfile.skills || []).map((skill) => (
-                                                <View key={skill} style={styles.skillPill}>
-                                                    <Text style={styles.skillText}>{skill}</Text>
-                                                    {isEditing && (
-                                                        <TouchableOpacity
-                                                            onPress={() => removeSkill(skill)}
-                                                            activeOpacity={0.7}
-                                                        >
-                                                            <Feather name="x" size={14} color="#ff6b6b" style={styles.removeIcon} />
-                                                        </TouchableOpacity>
-                                                    )}
-                                                </View>
-                                            ))}
-                                        </View>
-                                        {isEditing && (
-                                            <View style={styles.addSkillRow}>
-                                                <TextInput
-                                                    style={styles.skillInput}
-                                                    placeholder="Add a skill"
-                                                    placeholderTextColor="#8e8e93"
-                                                    value={newSkill}
-                                                    onChangeText={setNewSkill}
-                                                    onSubmitEditing={addSkill}
-                                                    returnKeyType="done"
-                                                />
-                                                <TouchableOpacity
-                                                    style={[styles.addButton, !newSkill.trim() && styles.disabledButton]}
-                                                    onPress={addSkill}
-                                                    activeOpacity={0.7}
-                                                    disabled={!newSkill.trim()}
-                                                >
-                                                    <Text style={[styles.addButtonText, !newSkill.trim() && styles.disabledButtonText]}>Add</Text>
-                                                </TouchableOpacity>
-                                            </View>
-                                        )}
+                                {/* Clubs Section */}
+                                <View style={styles.card}>
+                                    <View style={styles.sectionHeader}>
+                                        <Text style={styles.sectionTitle}>Joined Clubs</Text>
                                     </View>
-
-                                    {/* Clubs Section */}
-                                    <View style={styles.card}>
-                                        <View style={styles.sectionHeader}>
-                                            <Text style={styles.sectionTitle}>Joined Clubs</Text>
-                                        </View>
-                                        {(!currentProfile.joinedClubs || currentProfile.joinedClubs.length === 0) ? (
-                                            <View style={styles.emptyState}>
-                                                <MaterialCommunityIcons name="account-multiple-outline" size={48} color="#d1d1d6" />
-                                                <Text style={styles.emptyStateTitle}>No clubs joined yet</Text>
-                                                <Text style={styles.emptyStateText}>Join clubs to connect with like-minded people</Text>
-                                                <TouchableOpacity
-                                                    style={styles.primaryButton}
-                                                    onPress={() => router.push("/clubs")}
-                                                    activeOpacity={0.8}
-                                                >
-                                                    <Text style={styles.primaryButtonText}>Explore Clubs</Text>
-                                                </TouchableOpacity>
-                                            </View>
-                                        ) : (
-                                            currentProfile.joinedClubs.map((club) => (
-                                                <TouchableOpacity
-                                                    key={club.clubId}
-                                                    style={styles.clubItem}
-                                                    onPress={() => router.push(`/clubs?clubId=${club.clubId}`)}
-                                                    activeOpacity={0.8}
-                                                >
-                                                    <View style={styles.clubInfo}>
-                                                        <Text style={styles.clubName}>{club.clubName}</Text>
-                                                        <Text style={styles.clubJoinedDate}>Joined: {new Date(club.joinedDate).toLocaleDateString()}</Text>
-                                                    </View>
-                                                    <View style={[styles.designationBadge, { backgroundColor: getDesignationColor(club.designation) }]}>
-                                                        <Text style={styles.designationText}>{club.designation}</Text>
-                                                    </View>
-                                                </TouchableOpacity>
-                                            ))
-                                        )}
-                                    </View>
-
-                                    {/* Projects Section */}
-                                    <View style={styles.card}>
-                                        <View style={styles.sectionHeader}>
-                                            <Text style={styles.sectionTitle}>Projects</Text>
-                                        </View>
-                                        {(currentProfile.projects || []).length === 0 ? (
-                                            <View style={styles.emptyState}>
-                                                <MaterialCommunityIcons name="briefcase-outline" size={48} color="#d1d1d6" />
-                                                <Text style={styles.emptyStateTitle}>No projects yet</Text>
-                                                <Text style={styles.emptyStateText}>Showcase your work and achievements</Text>
-                                            </View>
-                                        ) : (
-                                            (currentProfile.projects || []).map((project, idx) => (
-                                                <View key={idx} style={styles.projectItem}>
-                                                    <View style={styles.projectHeader}>
-                                                        <Text style={styles.projectName}>{project.name}</Text>
-                                                        {isEditing && (
-                                                            <TouchableOpacity
-                                                                onPress={() => removeProject(idx)}
-                                                                activeOpacity={0.7}
-                                                            >
-                                                                <Feather name="trash-2" size={16} color="#ff6b6b" />
-                                                            </TouchableOpacity>
-                                                        )}
-                                                    </View>
-                                                    <Text style={styles.projectDesc}>{project.description}</Text>
-                                                    <Text style={styles.projectDate}>
-                                                        {new Date(project.createdAt).toLocaleDateString()}
-                                                    </Text>
-                                                </View>
-                                            ))
-                                        )}
-                                        {isEditing && (
+                                    {(!currentProfile.joinedClubs || currentProfile.joinedClubs.length === 0) ? (
+                                        <View style={styles.emptyState}>
+                                            <MaterialCommunityIcons name="account-multiple-outline" size={48} color={colors.divider} />
+                                            <Text style={styles.emptyStateTitle}>No clubs joined yet</Text>
+                                            <Text style={styles.emptyStateText}>Join clubs to connect with like-minded people</Text>
                                             <TouchableOpacity
                                                 style={styles.primaryButton}
-                                                onPress={() => setIsModalVisible(true)}
+                                                onPress={() => router.push("/clubs")}
                                                 activeOpacity={0.8}
                                             >
-                                                <View style={styles.primaryButtonContent}>
-                                                    <MaterialCommunityIcons name="plus" size={20} color="#ffffff" />
-                                                    <Text style={styles.primaryButtonText}>Add Project</Text>
+                                                <Text style={styles.primaryButtonText}>Explore Clubs</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    ) : (
+                                        currentProfile.joinedClubs.map((club) => (
+                                            <TouchableOpacity
+                                                key={club.clubId}
+                                                style={styles.clubItem}
+                                                onPress={() => router.push(`/viewClub?clubId=${club.clubId}`)}
+                                                activeOpacity={0.8}
+                                            >
+                                                <View style={styles.clubInfo}>
+                                                    <Text style={styles.clubName}>{club.clubName}</Text>
+                                                    <Text style={styles.clubJoinedDate}>Joined: {new Date(club.joinedDate).toLocaleDateString()}</Text>
                                                 </View>
+                                                <View style={[styles.designationBadge, { backgroundColor: getDesignationColor(club.designation) }]}>
+                                                    <Text style={styles.designationText}>{club.designation}</Text>
+                                                </View>
+                                            </TouchableOpacity>
+                                        ))
+                                    )}
+                                </View>
+
+                                {/* Projects Section */}
+                                <View style={styles.card}>
+                                    <View style={styles.sectionHeader}>
+                                        <Text style={styles.sectionTitle}>Projects</Text>
+                                        {isEditing && (
+                                            <TouchableOpacity
+                                                onPress={() => setIsModalVisible(true)}
+                                                activeOpacity={0.7}
+                                                style={{ marginLeft: 'auto' }}
+                                            >
+                                                <Feather name="plus" size={24} color={colors.primary} />
                                             </TouchableOpacity>
                                         )}
                                     </View>
-                                </>
-                            )}
+                                    {(currentProfile.projects || []).length === 0 ? (
+                                        <View style={styles.emptyState}>
+                                            <MaterialCommunityIcons name="briefcase-outline" size={48} color={colors.divider} />
+                                            <Text style={styles.emptyStateTitle}>No projects yet</Text>
+                                            <Text style={styles.emptyStateText}>Showcase your work and achievements</Text>
+                                            {isEditing && (
+                                                <TouchableOpacity
+                                                    style={styles.primaryButton}
+                                                    onPress={() => setIsModalVisible(true)}
+                                                    activeOpacity={0.8}
+                                                >
+                                                    <Text style={styles.primaryButtonText}>Add Project</Text>
+                                                </TouchableOpacity>
+                                            )}
+                                        </View>
+                                    ) : (
+                                        (currentProfile.projects || []).map((project, idx) => (
+                                            <View key={idx} style={styles.projectItem}>
+                                                <View style={styles.projectHeader}>
+                                                    <Text style={styles.projectName}>{project.name}</Text>
+                                                    {isEditing && (
+                                                        <TouchableOpacity
+                                                            onPress={() => removeProject(idx)}
+                                                            activeOpacity={0.7}
+                                                        >
+                                                            <Feather name="trash-2" size={16} color={colors.primary} />
+                                                        </TouchableOpacity>
+                                                    )}
+                                                </View>
+                                                <Text style={styles.projectDesc}>{project.description}</Text>
+                                                <Text style={styles.projectDate}>
+                                                    {new Date(project.createdAt).toLocaleDateString()}
+                                                </Text>
+                                            </View>
+                                        ))
+                                    )}
+                                </View>
+                            </>
+                        )}
 
-                            {activeTab === 'connections' && (
-                                <View style={styles.connectionsCard}>
+                        {activeTab === 'connections' && (
+                            <View style={styles.connectionsCard}>
+                                <View style={styles.connectionsListContainer}>
                                     {connections.length > 0 ? (
                                         <FlatList
                                             data={connections}
                                             renderItem={renderConnectionItem}
                                             keyExtractor={item => item.id}
-                                            numColumns={2}
                                             scrollEnabled={false}
                                             contentContainerStyle={styles.connectionsList}
-                                            columnWrapperStyle={styles.connectionsRow}
                                         />
                                     ) : (
                                         <View style={styles.emptyState}>
-                                            <MaterialCommunityIcons name="account-group-outline" size={64} color="#d1d1d6" />
+                                            <MaterialCommunityIcons name="account-group-outline" size={64} color={colors.divider} />
                                             <Text style={styles.emptyStateTitle}>No connections yet</Text>
                                             <Text style={styles.emptyStateText}>
                                                 Start connecting with others to build your network
@@ -545,30 +561,30 @@ export default function Profile() {
                                         </View>
                                     )}
                                 </View>
-                            )}
-
-                            {activeTab === 'activity' && (
-                                <View style={styles.card}>
-                                    <View style={styles.emptyState}>
-                                        <MaterialCommunityIcons name="chart-line" size={64} color="#d1d1d6" />
-                                        <Text style={styles.emptyStateTitle}>Your Activity</Text>
-                                        <Text style={styles.emptyStateText}>
-                                            Your recent activities will appear here
-                                        </Text>
-                                    </View>
-                                </View>
-                            )}
-                        </View>
-
-                        {/* Logout Button */}
-                        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
-                            <View style={styles.logoutContent}>
-                                <MaterialCommunityIcons name="logout" size={24} color="#ff6b6b" />
-                                <Text style={styles.logoutButtonText}>Sign Out</Text>
                             </View>
-                        </TouchableOpacity>
+                        )}
+
+                        {activeTab === 'activity' && (
+                            <View style={styles.card}>
+                                <View style={styles.emptyState}>
+                                    <MaterialCommunityIcons name="chart-line" size={64} color={colors.divider} />
+                                    <Text style={styles.emptyStateTitle}>Your Activity</Text>
+                                    <Text style={styles.emptyStateText}>
+                                        Your recent activities will appear here
+                                    </Text>
+                                </View>
+                            </View>
+                        )}
                     </View>
-                </SafeAreaView>
+
+                    {/* Logout Button */}
+                    <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8}>
+                        <View style={styles.logoutContent}>
+                            <MaterialCommunityIcons name="logout" size={24} color={colors.accentRed} />
+                            <Text style={styles.logoutButtonText}>Sign Out</Text>
+                        </View>
+                    </TouchableOpacity>
+                </View>
             </ScrollView>
 
             {/* Add Project Modal */}
@@ -576,111 +592,58 @@ export default function Profile() {
                 <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                     <View style={styles.modalOverlay}>
                         <View style={styles.modalContent}>
-                            <View style={styles.modalBody}>
+                            <View style={styles.modalHeader}>
                                 <Text style={styles.modalTitle}>Add New Project</Text>
+                                <TouchableOpacity onPress={() => setIsModalVisible(false)} style={styles.modalCloseButton}>
+                                    <Feather name="x" size={24} color={colors.textSecondary} />
+                                </TouchableOpacity>
+                            </View>
+                            <View style={styles.modalBody}>
                                 <TextInput
                                     style={styles.input}
                                     placeholder="Project Name"
-                                    placeholderTextColor="#8e8e93"
+                                    placeholderTextColor={colors.textSecondary}
                                     value={newProject}
                                     onChangeText={setNewProject}
                                 />
                                 <TextInput
                                     style={[styles.input, styles.textArea]}
                                     placeholder="Project Description"
-                                    placeholderTextColor="#8e8e93"
+                                    placeholderTextColor={colors.textSecondary}
                                     value={newProjectDescription}
                                     onChangeText={setNewProjectDescription}
                                     multiline
                                 />
-                                <View style={styles.modalButtons}>
-                                    <TouchableOpacity
-                                        style={styles.secondaryButton}
-                                        onPress={() => {
-                                            setIsModalVisible(false);
-                                            setNewProject("");
-                                            setNewProjectDescription("");
-                                        }}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Text style={styles.secondaryButtonText}>Cancel</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={[styles.primaryButton, {flex: 1, marginLeft: 12}, !newProject.trim() && styles.disabledButton]}
-                                        onPress={addProject}
-                                        activeOpacity={0.8}
-                                        disabled={!newProject.trim()}
-                                    >
-                                        <View style={styles.primaryButtonContent}>
-                                            <Text style={styles.primaryButtonText}>Add Project</Text>
-                                        </View>
-                                    </TouchableOpacity>
-                                </View>
+                                <TouchableOpacity
+                                    style={[styles.modalAddButton, !newProject.trim() && styles.disabledButton]}
+                                    onPress={addProject}
+                                    activeOpacity={0.8}
+                                    disabled={!newProject.trim()}
+                                >
+                                    <Text style={styles.modalAddButtonText}>Add Project</Text>
+                                </TouchableOpacity>
                             </View>
                         </View>
                     </View>
                 </TouchableWithoutFeedback>
             </Modal>
 
-            {/* Connection Modal */}
-            <Modal
-                visible={showConnectionModal}
-                transparent={true}
-                animationType="slide"
-                onRequestClose={() => setShowConnectionModal(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContainer}>
-                        {selectedConnection && (
-                            <View style={styles.modalBody}>
-                                <View style={styles.modalHeader}>
-                                    <Text style={styles.modalTitle}>Connection</Text>
-                                    <TouchableOpacity onPress={() => setShowConnectionModal(false)}>
-                                        <MaterialCommunityIcons name="close" size={24} color="#8e8e93" />
-                                    </TouchableOpacity>
-                                </View>
-                                <View style={styles.modalAvatarContainer}>
-                                    <View style={styles.modalAvatar}>
-                                        <Text style={styles.modalAvatarText}>
-                                            {`${selectedConnection.firstName?.[0] || ''}${selectedConnection.lastName?.[0] || ''}`}
-                                        </Text>
-                                    </View>
-                                    <Text style={styles.modalConnectionName}>
-                                        {`${selectedConnection.firstName || ''} ${selectedConnection.lastName || ''}`.trim()}
-                                    </Text>
-                                    <Text style={styles.modalConnectionTitle}>
-                                        {selectedConnection.department || 'Member'}
-                                    </Text>
-                                </View>
-                                <View style={styles.modalButtons}>
-                                    <TouchableOpacity
-                                        style={styles.secondaryButton}
-                                        onPress={() => {
-                                            router.push(`/chat/${selectedConnection.id}`);
-                                            setShowConnectionModal(false);
-                                        }}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Text style={styles.secondaryButtonText}>Message</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={[styles.primaryButton, {flex: 1, marginLeft: 12}]}
-                                        onPress={() => {
-                                            router.push(`/visitProfile?userId=${selectedConnection.id}`);
-                                            setShowConnectionModal(false);
-                                        }}
-                                        activeOpacity={0.8}
-                                    >
-                                        <View style={styles.primaryButtonContent}>
-                                            <Text style={styles.primaryButtonText}>View Profile</Text>
-                                        </View>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        )}
+             {/* Profile Image Modal */}
+            <Modal visible={showProfileImageModal} transparent={true} animationType="fade">
+                <View style={styles.imageModalOverlay}>
+                    <TouchableWithoutFeedback onPress={() => setShowProfileImageModal(false)}>
+                        <View style={styles.imageModalBackground} />
+                    </TouchableWithoutFeedback>
+                    <View style={styles.imageModalContent}>
+                        <Image 
+                            source={profileImage}
+                            style={styles.largeProfileImage}
+                            resizeMode="contain"
+                        />
                     </View>
                 </View>
             </Modal>
+
         </View>
     );
 }
@@ -688,34 +651,30 @@ export default function Profile() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#f4f6f8",
+        backgroundColor: colors.background,
     },
     loadingContainer: {
         flex: 1,
-        backgroundColor: "#2563eb",
+        backgroundColor: colors.background,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
-    safeArea: {
-        flex: 1,
+    safeAreaHeader: {
+        flex: 0,
     },
     centered: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
     },
-    loadingSpinner: {
-        padding: 20,
-        borderRadius: 20,
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        marginBottom: 20,
-    },
     loadingText: {
-        fontSize: 18,
-        color: "#ffffff",
-        fontWeight: '600',
+        fontSize: 16,
+        color: colors.textPrimary,
+        marginTop: 16,
     },
     errorText: {
         fontSize: 18,
-        color: "#ff6b6b",
+        color: colors.textPrimary,
         textAlign: "center",
         fontWeight: '600',
     },
@@ -724,108 +683,110 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         flexGrow: 1,
+        paddingBottom: 20,
     },
     header: {
-        backgroundColor: "#ffffff",
         paddingBottom: 20,
+        paddingHorizontal: 20,
+        alignItems: 'center',
         borderBottomLeftRadius: 30,
         borderBottomRightRadius: 30,
-        paddingHorizontal: 20,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.2,
         shadowRadius: 8,
         elevation: 5,
     },
-    headerContent: {
+    headerTopBar: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-    },
-    profileSummary: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    profileImageContainer: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        overflow: 'hidden',
-        borderWidth: 3,
-        borderColor: '#ffffff',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 6,
-        elevation: 6,
-    },
-    profileImage: {
         width: '100%',
-        height: '100%',
+        paddingVertical: 10,
     },
-    profileInfo: {
-        marginLeft: 16,
+    backButton: {
+        padding: 8,
     },
-    profileName: {
-        fontSize: 22,
-        fontWeight: '800',
-        color: '#1a1a2e',
-        marginBottom: 2,
-    },
-    profileTitle: {
-        fontSize: 16,
-        color: '#2563eb',
+    headerTitle: {
+        fontSize: 20,
         fontWeight: '600',
-        marginBottom: 4,
-    },
-    profileEmail: {
-        fontSize: 14,
-        color: '#8e8e93',
-        fontWeight: '500',
+        color: colors.textPrimary,
+        paddingLeft: width/2 - 63, // Center title
     },
     headerActions: {
-        position: 'absolute',
-        top: 20,
-        right: 0,
+        flexDirection: 'row',
+        gap: 8,
     },
     editActions: {
         flexDirection: 'row',
         gap: 8,
     },
     editBtn: {
-        backgroundColor: '#e0e7ff',
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
     },
     saveBtn: {
-        backgroundColor: '#10b981',
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        backgroundColor: colors.secondary,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
     },
     cancelBtn: {
-        backgroundColor: '#fee2e2',
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        backgroundColor: colors.surface,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
     },
+    profileHeaderContent: {
+        alignItems: 'center',
+        marginTop: -10,
+    },
+    profileImageContainer: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        overflow: 'hidden',
+        borderWidth: 4,
+        borderColor: colors.card,
+        marginBottom: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 6,
+        elevation: 8,
+    },
+    profileImage: {
+        width: '100%',
+        height: '100%',
+    },
+    profileName: {
+        fontSize: 22,
+        fontWeight: '700',
+        color: colors.textPrimary,
+        marginTop: 5,
+    },
+    profileId: {
+        fontSize: 14,
+        fontWeight: '500',
+        color: colors.textSecondary,
+        marginTop: 4,
+    },
     content: {
-        paddingHorizontal: 20,
         paddingTop: 20,
-        paddingBottom: 20,
+        paddingHorizontal: 20,
     },
     statsContainer: {
         flexDirection: 'row',
         justifyContent: 'space-around',
-        backgroundColor: 'white',
+        backgroundColor: colors.card,
         paddingVertical: 20,
         borderRadius: 20,
         marginBottom: 30,
@@ -842,53 +803,59 @@ const styles = StyleSheet.create({
     statValue: {
         fontSize: 28,
         fontWeight: '800',
-        color: '#1a1a2e',
+        color: colors.textPrimary,
     },
     statLabel: {
         fontSize: 14,
-        color: '#8e8e93',
+        color: colors.textSecondary,
         fontWeight: '600',
     },
     statDivider: {
         width: 1,
         height: '80%',
-        backgroundColor: '#e5e5ea',
+        backgroundColor: colors.divider,
         alignSelf: 'center',
     },
     tabContainer: {
         flexDirection: 'row',
-        justifyContent: 'space-around',
-        backgroundColor: '#e5e5ea',
+        justifyContent: 'space-between',
+        backgroundColor: colors.card,
         borderRadius: 12,
         marginBottom: 20,
         padding: 4,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 2,
     },
     tab: {
         flex: 1,
         paddingVertical: 12,
         alignItems: 'center',
+        borderRadius: 10,
+    },
+    activeTab: {
+        backgroundColor: colors.primary,
+        shadowColor: colors.primary,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 6,
+        elevation: 4,
     },
     tabText: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#8e8e93',
+        color: colors.textSecondary,
     },
     activeTabText: {
-        color: '#2563eb',
-    },
-    activeTabIndicator: {
-        position: 'absolute',
-        bottom: -4,
-        height: 3,
-        width: '60%',
-        backgroundColor: '#2563eb',
-        borderRadius: 2,
+        color: colors.textPrimary,
     },
     tabContent: {
         paddingBottom: 40,
     },
     card: {
-        backgroundColor: 'white',
+        backgroundColor: colors.card,
         borderRadius: 20,
         marginBottom: 24,
         padding: 24,
@@ -899,7 +866,7 @@ const styles = StyleSheet.create({
         elevation: 3,
     },
     connectionsCard: {
-        backgroundColor: 'white',
+        backgroundColor: colors.card,
         borderRadius: 20,
         marginBottom: 24,
         padding: 16,
@@ -909,69 +876,68 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 3,
     },
+    connectionsListContainer: {
+        paddingHorizontal: 10,
+        paddingVertical: 10,
+    },
+    connectionListItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 15,
+        paddingHorizontal: 20,
+        backgroundColor: colors.surface,
+        borderRadius: 16,
+        marginBottom: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 2,
+    },
+    connectionListAvatar: {
+        width: 50,
+        height: 50,
+        borderRadius: 25,
+        backgroundColor: colors.divider,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    connectionListAvatarText: {
+        color: colors.primary,
+        fontSize: 20,
+        fontWeight: '700',
+    },
+    connectionListInfo: {
+        flex: 1,
+        marginLeft: 15,
+    },
+    connectionListName: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: colors.textPrimary,
+    },
+    connectionListDept: {
+        fontSize: 14,
+        color: colors.textSecondary,
+    },
     sectionHeader: {
         flexDirection: "row",
         alignItems: "center",
         marginBottom: 20,
         paddingBottom: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#f0f0f0',
+        borderBottomColor: colors.divider,
     },
     sectionTitle: {
         fontSize: 20,
         fontWeight: "700",
-        color: "#1a1a2e",
+        color: colors.textPrimary,
     },
     sectionContent: {
         fontSize: 16,
-        color: "#4a4a4a",
+        color: colors.textSecondary,
         lineHeight: 24,
         fontWeight: '400',
-    },
-    connectionsRow: {
-        justifyContent: 'space-between',
-    },
-    connectionsList: {
-        paddingBottom: 16,
-    },
-    connectionItem: {
-        width: (width - 60) / 2,
-        marginBottom: 12,
-    },
-    connectionCard: {
-        backgroundColor: '#ffffff',
-        borderRadius: 16,
-        padding: 16,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#e5e5ea',
-    },
-    connectionAvatar: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        backgroundColor: '#2563eb',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 12,
-    },
-    connectionAvatarText: {
-        color: '#ffffff',
-        fontSize: 24,
-        fontWeight: '800',
-    },
-    connectionName: {
-        fontSize: 14,
-        textAlign: 'center',
-        color: '#1a1a2e',
-        fontWeight: '600',
-        marginBottom: 4,
-    },
-    connectionDept: {
-        fontSize: 12,
-        textAlign: 'center',
-        color: '#8e8e93',
-        fontWeight: '500',
     },
     skillsRow: {
         flexDirection: "row",
@@ -979,7 +945,7 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     skillPill: {
-        backgroundColor: '#e0e7ff',
+        backgroundColor: colors.surface,
         borderRadius: 20,
         flexDirection: "row",
         alignItems: "center",
@@ -989,7 +955,7 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     skillText: {
-        color: "#2563eb",
+        color: colors.primary,
         fontWeight: "600",
         marginRight: 8,
         fontSize: 14,
@@ -1004,20 +970,22 @@ const styles = StyleSheet.create({
     skillInput: {
         flex: 1,
         borderWidth: 1,
-        borderColor: "#e5e5ea",
+        borderColor: colors.divider,
         borderRadius: 16,
         padding: 16,
         fontSize: 16,
-        backgroundColor: "#ffffff",
-        color: "#1a1a2e",
+        backgroundColor: colors.surface,
+        color: colors.textPrimary,
         marginRight: 12,
         fontWeight: '500',
     },
     addButton: {
         borderRadius: 16,
-        minWidth: 80,
+        width: 50,
+        height: 50,
         justifyContent: 'center',
-        backgroundColor: '#2563eb',
+        alignItems: 'center',
+        backgroundColor: colors.primary,
     },
     addButtonText: {
         color: "white",
@@ -1026,10 +994,10 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
     disabledButton: {
-        backgroundColor: '#c7d2fe',
+        backgroundColor: colors.divider,
     },
     disabledButtonText: {
-        color: '#ffffff',
+        color: colors.textSecondary,
     },
     emptyState: {
         alignItems: "center",
@@ -1038,35 +1006,30 @@ const styles = StyleSheet.create({
     emptyStateTitle: {
         fontSize: 20,
         fontWeight: '700',
-        color: '#1a1a2e',
+        color: colors.textPrimary,
         marginTop: 16,
         marginBottom: 8,
     },
     emptyStateText: {
         fontSize: 16,
-        color: '#8e8e93',
+        color: colors.textSecondary,
         textAlign: 'center',
         lineHeight: 22,
         marginBottom: 24,
     },
     primaryButton: {
         borderRadius: 100,
-        backgroundColor: '#2563eb',
-    },
-    primaryButtonContent: {
+        backgroundColor: colors.primary,
+        paddingVertical: 12,
+        paddingHorizontal: 24,
         flexDirection: 'row',
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 8,
-        paddingTop: 11,
-        paddingRight: 8,
-        paddingLeft:0
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     primaryButtonText: {
         color: "white",
         fontWeight: "700",
-        fontSize: 14,
-        marginLeft: 8,
+        fontSize: 16,
     },
     clubItem: {
         flexDirection: "row",
@@ -1074,7 +1037,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         paddingVertical: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#f0f0f0",
+        borderBottomColor: colors.divider,
     },
     clubInfo: {
         flex: 1,
@@ -1083,12 +1046,12 @@ const styles = StyleSheet.create({
     clubName: {
         fontSize: 18,
         fontWeight: "700",
-        color: "#1a1a2e",
+        color: colors.textPrimary,
         marginBottom: 6,
     },
     clubJoinedDate: {
         fontSize: 14,
-        color: "#8e8e93",
+        color: colors.textSecondary,
         fontWeight: '500',
     },
     designationBadge: {
@@ -1106,7 +1069,7 @@ const styles = StyleSheet.create({
         marginBottom: 24,
         paddingBottom: 24,
         borderBottomWidth: 1,
-        borderBottomColor: "#f0f0f0",
+        borderBottomColor: colors.divider,
     },
     projectHeader: {
         flexDirection: "row",
@@ -1116,93 +1079,33 @@ const styles = StyleSheet.create({
     },
     projectName: {
         fontWeight: "700",
-        color: "#1a1a2e",
+        color: colors.textPrimary,
         fontSize: 18,
     },
     projectDesc: {
-        color: "#4a4a4a",
+        color: colors.textSecondary,
         fontSize: 15,
         lineHeight: 22,
         marginBottom: 8,
         fontWeight: '400',
     },
     projectDate: {
-        color: "#8e8e93",
+        color: colors.textSecondary,
         fontSize: 13,
         fontWeight: '500',
     },
     modalOverlay: {
         flex: 1,
         backgroundColor: "rgba(0, 0, 0, 0.6)",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 20,
+        justifyContent: "flex-end",
     },
     modalContent: {
-        backgroundColor: '#ffffff',
-        borderRadius: 24,
+        backgroundColor: colors.surface,
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        padding: 24,
         width: "100%",
-        maxWidth: 400,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.1,
-        shadowRadius: 16,
-        elevation: 8,
-    },
-    modalContainer: {
-        backgroundColor: '#ffffff',
-        borderRadius: 24,
-        width: '100%',
-        height: '45%',
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.1,
-        shadowRadius: 16,
-        elevation: 8,
-    },
-    modalBody: {
-        padding: 20,
-    },
-    modalTitle: {
-        fontSize: 20,
-        fontWeight: "800",
-        color: "#1a1a2e",
-        marginBottom: 24,
-        textAlign: "center",
-    },
-    input: {
-        borderWidth: 1,
-        borderColor: "#e5e5ea",
-        borderRadius: 16,
-        padding: 16,
-        fontSize: 16,
-        backgroundColor: "#f8fafc",
-        color: "#1a1a2e",
-        marginBottom: 16,
-        fontWeight: '500',
-    },
-    textArea: {
-        height: 120,
-        textAlignVertical: 'top',
-    },
-    modalButtons: {
-        borderRadius: 16,
-        backgroundColor: "#ffffff",
-        flexDirection: "row",
-        marginTop: 15,
-    },
-    secondaryButton: {
-        backgroundColor: "#f1f5f9",
-        borderRadius: 100,
-        padding: 8,
-        paddingTop: 11,
-        alignItems: "center",
-        flex: 1,
-    },
-    secondaryButtonText: {
-        color: "#8e8e93",
-        fontWeight: "700",
-        fontSize: 14,
+        maxHeight: height * 0.7,
     },
     modalHeader: {
         flexDirection: 'row',
@@ -1210,41 +1113,49 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginBottom: 24,
     },
-    modalAvatarContainer: {
+    modalCloseButton: {
+        padding: 8,
+    },
+    modalTitle: {
+        fontSize: 22,
+        fontWeight: "800",
+        color: colors.textPrimary,
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: colors.divider,
+        borderRadius: 16,
+        padding: 16,
+        fontSize: 16,
+        backgroundColor: colors.background,
+        color: colors.textPrimary,
+        marginBottom: 16,
+        fontWeight: '500',
+    },
+    textArea: {
+        height: 120,
+        textAlignVertical: 'top',
+    },
+    modalAddButton: {
+        borderRadius: 100,
+        backgroundColor: colors.primary,
+        paddingVertical: 14,
         alignItems: 'center',
+        marginTop: 16,
     },
-    modalAvatar: {
-        width: 70,
-        height: 70,
-        borderRadius: 35,
-        backgroundColor: '#2563eb',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 20,
-    },
-    modalAvatarText: {
-        color: '#ffffff',
-        fontSize: 26,
-        fontWeight: '800',
-    },
-    modalConnectionName: {
-        fontSize: 24,
-        fontWeight: '800',
-        color: '#1a1a2e',
-        marginBottom: 6,
-    },
-    modalConnectionTitle: {
-        fontSize: 12,
-        color: '#8e8e93',
-        fontWeight: '600',
+    modalAddButtonText: {
+        color: 'white',
+        fontWeight: '700',
+        fontSize: 16,
     },
     logoutButton: {
-        backgroundColor: "#ffffff",
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: "#fecaca",
+        borderColor: colors.divider,
         borderRadius: 20,
         marginTop: 30,
-        shadowColor: '#ff6b6b',
+        marginBottom: 20,
+        shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
         shadowRadius: 8,
@@ -1257,9 +1168,32 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     logoutButtonText: {
-        color: "#ff6b6b",
+        color: colors.accentRed,
         fontSize: 18,
         fontWeight: "700",
         marginLeft: 12,
+    },
+    imageModalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.8)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    imageModalBackground: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
+    imageModalContent: {
+        width: '90%',
+        alignItems: 'center',
+    },
+    largeProfileImage: {
+        width: width * 0.8,
+        height: width * 0.8,
+        borderRadius: width * 0.4,
+        marginBottom: 20,
     },
 });

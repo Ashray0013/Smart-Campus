@@ -8,12 +8,16 @@
           "icon": "assets/app_logo.png",
           "color": "#6366f1"
         }
-      ]
+      ],
+      "expo-router",
+      "expo-web-browser"
     ],
     "name": "Intitution_Linkedin_Ashray",
     "slug": "Intitution_Linkedin",
+    "icon":"assets/app_logo.png",
     "android": {
-      "package": "com.aashray_khairnar.Intitution_Linkedin"
+      "package": "com.aashray_khairnar.Intitution_Linkedin",
+      "edgeToEdgeEnabled": true
     },
     "extra": {
       "eas": {

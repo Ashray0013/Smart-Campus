@@ -52,13 +52,10 @@ export default function Clubs() {
                 if (userDoc.exists()) {
                     const joinedClubs = userDoc.data().joinedClubs;
                     if (joinedClubs) {
-                        // Convert object entries to a Map if joinedClubs is stored as a plain object.
                         setUserMemberships(new Map(Object.entries(joinedClubs)));
-                        //console.log("User memberships loaded:", joinedClubs);
                     } else {
                         setUserMemberships(new Map());
                     }
-                        
                 }
             }
         } catch (error) {
@@ -100,21 +97,24 @@ export default function Clubs() {
         );
     });
 
-    const isUserAdmin = userMemberships.has(membership => membership.designation === "coordinator");
-
     const renderClubItem = ({ item }) => {
         const isJoined = Array.from(userMemberships.values()).some(m => m.clubId === item.id);
         const clubName =  item.clubName || "Unnamed Club";
-        const memberCount = item.clubMembers.members?.length || 0;
+        const membersArray= item.clubMembers?.members ? Object.values(item.clubMembers.members).filter(Boolean) : [];
+        const coordinatorsArray = item.clubMembers?.coordinators ? Object.values(item.clubMembers.coordinators).filter(Boolean) : [];
+        const subcoordinatorsArray = item.clubMembers?.subcoordinators ? Object.values(item.clubMembers.subcoordinators).filter(Boolean) : [];
+        const memberCount = coordinatorsArray.length + membersArray.length +subcoordinatorsArray.length||0;
         const eventCount = item.clubEvents?.length || 0;
+        const colors = ["#6366f1", "#8b5cf6", "#ec4899", "#f43f5e", "#10b981"];
+        const randomColor = colors[Math.floor(Math.random() * colors.length)];
         
         return (
             <TouchableOpacity 
                 style={styles.clubItem}
-                onPress={() =>handleviewClub(item.id)}
+                onPress={() => handleviewClub(item.id)}
                 activeOpacity={0.8}
             >
-                <View style={styles.clubAvatar}>
+                <View style={[styles.clubAvatar, { backgroundColor: randomColor }]}>
                     <Text style={styles.clubAvatarText}>
                         {clubName.charAt(0).toUpperCase()}
                     </Text>
@@ -146,11 +146,11 @@ export default function Clubs() {
                         <View style={styles.clubStats}>
                             <View style={styles.statItem}>
                                 <Ionicons name="people" size={14} color="#64748b" />
-                                <Text style={styles.statText}>{memberCount}</Text>
+                                <Text style={styles.statText}>{memberCount} members</Text>
                             </View>
                             <View style={styles.statItem}>
                                 <Ionicons name="calendar" size={14} color="#64748b" />
-                                <Text style={styles.statText}>{eventCount || 0}</Text>
+                                <Text style={styles.statText}>{eventCount} events</Text>
                             </View>
                         </View>
                     </View>
@@ -187,8 +187,8 @@ export default function Clubs() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Text style={styles.title}>Clubs</Text>
-                    <Text style={styles.subtitle}>Find communities to join</Text>
+                    <Text style={styles.title}>Discover Clubs</Text>
+                    <Text style={styles.subtitle}>Find communities that match your interests</Text>
                 </View>
 
                 {/* Search */}
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#f8fafc",
     },
     scrollContainer: {
-        padding: 16,
+        padding: 20,
         paddingBottom: 24,
     },
     centered: {
@@ -259,31 +259,31 @@ const styles = StyleSheet.create({
         color: "#64748b",
     },
     header: {
-        marginBottom: 16,
+        marginBottom: 24,
     },
     title: {
-        fontSize: 28,
-        fontWeight: "700",
+        fontSize: 32,
+        fontWeight: "800",
         color: "#1e293b",
     },
     subtitle: {
         fontSize: 16,
         color: "#64748b",
-        marginTop: 4,
+        marginTop: 8,
     },
     searchContainer: {
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: "white",
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        marginBottom: 16,
+        borderRadius: 14,
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+        marginBottom: 20,
         shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-        elevation: 1,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 6,
+        elevation: 3,
     },
     searchIcon: {
         marginRight: 12,
@@ -295,12 +295,17 @@ const styles = StyleSheet.create({
     },
     createButton: {
         backgroundColor: "#6366f1",
-        borderRadius: 12,
+        borderRadius: 14,
         padding: 16,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: 16,
+        marginBottom: 20,
+        shadowColor: "#6366f1",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        elevation: 4,
     },
     createButtonText: {
         color: "white",
@@ -313,28 +318,29 @@ const styles = StyleSheet.create({
     },
     clubItem: {
         backgroundColor: "white",
-        borderRadius: 12,
-        padding: 16,
-        marginBottom: 12,
+        borderRadius: 16,
+        padding: 20,
+        marginBottom: 16,
         flexDirection: "row",
         shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-        elevation: 1,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: "#f1f5f9",
     },
     clubAvatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: "#6366f1",
+        width: 56,
+        height: 56,
+        borderRadius: 28,
         alignItems: "center",
         justifyContent: "center",
         marginRight: 16,
     },
     clubAvatarText: {
         color: "white",
-        fontSize: 20,
+        fontSize: 24,
         fontWeight: "bold",
     },
     clubContent: {
@@ -346,22 +352,22 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     clubName: {
-        fontSize: 16,
-        fontWeight: "600",
+        fontSize: 18,
+        fontWeight: "700",
         color: "#1e293b",
         flex: 1,
     },
     joinedBadge: {
         backgroundColor: "#d1fae5",
         borderRadius: 12,
-        paddingHorizontal: 8,
+        paddingHorizontal: 10,
         paddingVertical: 4,
         marginLeft: 8,
     },
     joinedText: {
         fontSize: 12,
         color: "#065f46",
-        fontWeight: "500",
+        fontWeight: "600",
     },
     clubDescription: {
         fontSize: 14,
@@ -373,46 +379,51 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        flexWrap: 'wrap',
     },
     categoryBadge: {
         backgroundColor: "#e2e8f0",
         borderRadius: 12,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        marginRight: 8,
     },
     categoryText: {
         fontSize: 12,
         color: "#475569",
-        fontWeight: "500",
+        fontWeight: "600",
     },
     clubStats: {
         flexDirection: "row",
+        marginTop: 8,
     },
     statItem: {
         flexDirection: "row",
         alignItems: "center",
-        marginLeft: 12,
+        marginLeft: 16,
     },
     statText: {
-        fontSize: 12,
+        fontSize: 13,
         color: "#64748b",
-        marginLeft: 4,
+        marginLeft: 6,
     },
     emptyState: {
         alignItems: "center",
         justifyContent: "center",
         paddingVertical: 48,
+        paddingHorizontal: 20,
     },
     emptyStateTitle: {
-        fontSize: 18,
-        fontWeight: "600",
+        fontSize: 20,
+        fontWeight: "700",
         color: "#1e293b",
         marginTop: 16,
     },
     emptyStateText: {
-        fontSize: 14,
+        fontSize: 15,
         color: "#64748b",
-        marginTop: 4,
+        marginTop: 8,
         textAlign: "center",
+        lineHeight: 22,
     },
 });
